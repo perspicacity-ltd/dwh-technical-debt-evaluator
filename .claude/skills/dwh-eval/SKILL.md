@@ -54,7 +54,14 @@ sqlfluff --version
 ```
 
 - **Available** → note the version; formatting checks will run.
-- **Not available** → prompt: *"SQLFluff is not installed. Run `pip install sqlfluff` to enable formatting checks. Proceeding without it — formatting checks will be skipped."*
+- **Not available** → check whether `pip` is available:
+  ```powershell
+  pip --version
+  ```
+  - **pip available** → offer to install: *"SQLFluff is not installed. I can install it now with `pip install sqlfluff`. Shall I go ahead?"*
+    - If yes → run `pip install sqlfluff`, then add the Scripts directory to the user PATH if needed, then verify with `sqlfluff --version`. Record `sqlfluff_available: true` in config.
+    - If no → record `sqlfluff_available: false` in config and note in report: *"Formatting checks (casing, whitespace, indentation consistency) were not run because SQLFluff was not installed."*
+  - **pip not available** → record `sqlfluff_available: false` in config and note in report as above. Suggest: *"To enable formatting checks in a future run, install Python and run `pip install sqlfluff`."*
 
 ---
 
