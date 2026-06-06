@@ -24,27 +24,38 @@ ones (§5.3.2), grouping refactoring signals (§7.3), and populating the mandato
 "Looks bad but is actually fine" section (§7.4). These benefit materially from the
 most capable model tier.
 
-Before anything else, identify the model you are currently running as:
+Before anything else, identify the model you are currently running as, and record it —
+it must appear in the report output (see Phase 5).
 
 - **If running on the most capable tier (Opus) at its latest version** → note this
   briefly (one line) and proceed straight to Phase 0. Do not interrupt the user.
 
-- **If running on a lower tier (Sonnet, Haiku) or an older version** → recommend an
-  upgrade before continuing, then let the user decide:
+- **If running on a lower tier (Sonnet, Haiku) or an older version → STOP. Do not
+  proceed.** Ask the user whether they want to switch, and wait for their answer
+  before doing anything else. Use `AskUserQuestion` (or an explicit blocking prompt)
+  with this message:
 
-  > *"This skill performs best on the most capable model tier (Opus) at its latest
+  > *"⚠️ This skill performs best on the most capable model tier (Opus) at its latest
   > version — the evaluation involves substantial semantic judgement that weaker
-  > models handle less reliably. You are currently running on **\<model\>**. Consider
-  > switching with `/model opus` before continuing.*
+  > models handle less reliably. You are currently running on **\<model\>**.*
   >
   > *This is a recommendation, not a requirement: more capable models consume tokens
   > faster, so if cost is a concern the current model will still produce a valid
-  > evaluation — just with potentially less nuanced judgement. Would you like to
-  > switch, or proceed on the current model?"*
+  > evaluation — just with potentially less nuanced judgement.*
+  >
+  > *Would you like to switch to a more capable model before continuing?"*
+
+  Offer two choices:
+  - **Switch** → instruct the user to run `/model opus` (the skill cannot change the
+    model itself), then continue. The next turn will be handled by the new model.
+    Re-run this pre-flight check to confirm the upgrade took effect.
+  - **Proceed on current model** → continue, but the report **must** carry the
+    suboptimal-model warning (see Phase 5). Record that a suboptimal model was used.
 
 **Do not force a model.** This skill deliberately does not set the `model:` frontmatter
 field, because that would override the user's choice and impose the higher token cost
-unconditionally. Respect the user's decision and proceed either way.
+unconditionally. The check above is a hard stop-and-ask, but the user's decision to
+proceed on a lower tier is always respected.
 
 ---
 
@@ -189,6 +200,38 @@ Produce:
 ## Phase 5 — Write report
 
 Write `EVALUATION_REPORT.md` to the root of the evaluated environment.
+
+### Model disclosure (required in every report)
+
+The report header metadata **must** include the model used for the run:
+
+```
+**Model used:** <model name and version, e.g. Opus 4.8 / Sonnet 4.6>
+```
+
+**If a suboptimal model was used** (the user chose to proceed on a lower tier at the
+pre-flight stop), emit this warning block immediately after the report title, before
+the Executive Summary. It combines a GitHub-style alert (renders red-accented on
+GitHub) with an inline-styled HTML block (renders large red text in VS Code preview
+and other style-honouring renderers):
+
+```html
+> [!CAUTION]
+> **SUBOPTIMAL MODEL USED — see warning below.**
+
+<div style="color:#cc0000; font-size:20px; font-weight:bold; border:3px solid #cc0000; padding:14px; margin:14px 0;">
+⚠️ WARNING — SUBOPTIMAL MODEL USED<br><br>
+This evaluation was produced using <b>&lt;model&gt;</b>, which is below the recommended
+tier for this skill. Semantic judgements — layer-transition classification, dirty-read
+analysis (§5.3.2), refactoring-signal grouping (§7.3), and the "looks bad but is
+actually fine" assessment (§7.4) — may be less reliable than an evaluation run on the
+most capable model tier.<br><br>
+Recommendation: re-run with <code>/model opus</code> for higher confidence in these findings.
+</div>
+```
+
+Replace `<model>` with the actual model name. If an optimal model (Opus, latest version)
+was used, omit the warning block entirely and simply record the model in the header.
 
 ### Report structure
 
