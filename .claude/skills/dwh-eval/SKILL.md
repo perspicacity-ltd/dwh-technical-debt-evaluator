@@ -16,6 +16,38 @@ that can be committed, tracked over time, and used to drive remediation work.
 
 ---
 
+## Pre-flight — Model recommendation (runs first)
+
+This evaluation depends heavily on nuanced semantic judgement: classifying layer
+transitions, distinguishing warehouse-internal dirty reads from permitted external
+ones (§5.3.2), grouping refactoring signals (§7.3), and populating the mandatory
+"Looks bad but is actually fine" section (§7.4). These benefit materially from the
+most capable model tier.
+
+Before anything else, identify the model you are currently running as:
+
+- **If running on the most capable tier (Opus) at its latest version** → note this
+  briefly (one line) and proceed straight to Phase 0. Do not interrupt the user.
+
+- **If running on a lower tier (Sonnet, Haiku) or an older version** → recommend an
+  upgrade before continuing, then let the user decide:
+
+  > *"This skill performs best on the most capable model tier (Opus) at its latest
+  > version — the evaluation involves substantial semantic judgement that weaker
+  > models handle less reliably. You are currently running on **\<model\>**. Consider
+  > switching with `/model opus` before continuing.*
+  >
+  > *This is a recommendation, not a requirement: more capable models consume tokens
+  > faster, so if cost is a concern the current model will still produce a valid
+  > evaluation — just with potentially less nuanced judgement. Would you like to
+  > switch, or proceed on the current model?"*
+
+**Do not force a model.** This skill deliberately does not set the `model:` frontmatter
+field, because that would override the user's choice and impose the higher token cost
+unconditionally. Respect the user's decision and proceed either way.
+
+---
+
 ## Phase 0 — Check for existing configuration
 
 Look for `evaluation-config.json` at the root of the environment being evaluated.
