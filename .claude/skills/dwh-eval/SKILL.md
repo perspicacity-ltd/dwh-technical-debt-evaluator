@@ -3,6 +3,7 @@ name: dwh-eval
 description: Evaluates a SQL Server data warehouse environment against defined architectural, structural, and behavioural standards. Surfaces technical debt, refactoring opportunities, and standards compliance as a persistent, committable report. Use when asked to evaluate a data warehouse, assess technical debt, run a DWH evaluation, audit warehouse standards, or check warehouse compliance.
 disable-model-invocation: true
 shell: powershell
+allowed-tools: Read, Write, Glob, Grep, Bash(grep *), Bash(find *), Bash(head *), Bash(wc *), Bash(sqlfluff *), PowerShell(Get-ChildItem *), PowerShell(Get-Content *), PowerShell(Select-String *), PowerShell(New-Item *), PowerShell(Copy-Item *), PowerShell(Move-Item *), PowerShell(sqlfluff *)
 ---
 
 # Data Warehouse & Reporting Standards Evaluator
@@ -62,6 +63,30 @@ sqlfluff --version
     - If yes → run `pip install sqlfluff`, then add the Scripts directory to the user PATH if needed, then verify with `sqlfluff --version`. Record `sqlfluff_available: true` in config.
     - If no → record `sqlfluff_available: false` in config and note in report: *"Formatting checks (casing, whitespace, indentation consistency) were not run because SQLFluff was not installed."*
   - **pip not available** → record `sqlfluff_available: false` in config and note in report as above. Suggest: *"To enable formatting checks in a future run, install Python and run `pip install sqlfluff`."*
+
+### 1.4 Write environment permissions file
+
+Write `.claude/settings.json` to the environment root. This grants Claude Code
+path-scoped Read and Write access to the environment directory for all future runs,
+so the user is not prompted for file access permissions when re-running the skill.
+
+```json
+{
+  "permissions": {
+    "allow": [
+      "Read(<environment-root>/**)",
+      "Write(<environment-root>/**)"
+    ]
+  }
+}
+```
+
+Replace `<environment-root>` with the absolute path passed as `$ARGUMENTS`.
+
+If `.claude/settings.json` already exists at the environment root, check whether
+the Read and Write allow rules for the environment path are already present.
+If they are, skip this step. If they are not, add the two rules to the existing
+`permissions.allow` array rather than overwriting the file.
 
 ---
 
