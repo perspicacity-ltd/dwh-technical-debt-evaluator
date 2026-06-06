@@ -1,0 +1,127 @@
+{
+  "$schema": "http://json-schema.org/draft-07/schema#",
+  "title": "DWH Evaluation Configuration",
+  "description": "Persisted configuration for a data warehouse environment evaluation. Created interactively on first run (Phase 1 of SKILL.md). Lives at the root of the evaluated environment repo.",
+  "type": "object",
+  "required": ["environment_name", "topology", "databases"],
+  "properties": {
+    "environment_name": {
+      "type": "string",
+      "description": "Human-readable name for this environment (used as report header)."
+    },
+    "topology": {
+      "type": "string",
+      "enum": ["single-server", "multi-server"],
+      "description": "Whether the warehouse is hosted on one server or multiple."
+    },
+    "databases": {
+      "type": "array",
+      "description": "One entry per database folder found under warehouse/.",
+      "items": {
+        "type": "object",
+        "required": ["database", "layer", "purpose"],
+        "properties": {
+          "server": {
+            "type": "string",
+            "description": "Server name. Required when topology is multi-server."
+          },
+          "database": {
+            "type": "string",
+            "description": "Database name (matches the folder name under warehouse/)."
+          },
+          "layer": {
+            "type": "string",
+            "enum": [
+              "Bronze",
+              "Silver (internal)",
+              "Submission Silver",
+              "Gold (internal)",
+              "Unknown",
+              "Mixed"
+            ],
+            "description": "Medallion layer assignment. Use Mixed to flag a database spanning multiple layers (§5.2.1 violation)."
+          },
+          "purpose": {
+            "type": "string",
+            "enum": ["warehouse", "reporting", "dq", "other"],
+            "description": "High-level purpose of the database."
+          },
+          "notes": {
+            "type": "string",
+            "description": "Optional free-text notes about this database."
+          }
+        }
+      }
+    },
+    "report_types_present": {
+      "type": "array",
+      "items": {
+        "type": "string",
+        "enum": ["tableau", "ssrs", "excel", "powerbi", "qlik", "foundry", "other"]
+      },
+      "description": "Report file types present in the reports/ directory."
+    },
+    "classification_overrides": {
+      "type": "array",
+      "description": "Folders classified differently from the file-extension defaults.",
+      "items": {
+        "type": "object",
+        "required": ["path", "classify_as"],
+        "properties": {
+          "path": {
+            "type": "string",
+            "description": "Relative path from the environment root."
+          },
+          "classify_as": {
+            "type": "string",
+            "description": "Override classification (e.g. 'warehouse', 'reports', 'ignore')."
+          },
+          "reason": {
+            "type": "string"
+          }
+        }
+      }
+    },
+    "acknowledged_deviations": {
+      "type": "array",
+      "description": "Declared exceptions to standards. Respected during evaluation — appear in the Acknowledged Deviations section of the report, not as violations.",
+      "items": {
+        "type": "object",
+        "required": ["rule", "scope", "reason", "date_acknowledged"],
+        "properties": {
+          "rule": {
+            "type": "string",
+            "description": "Rule reference, e.g. '§5.1.8' or '§5.3.2'."
+          },
+          "scope": {
+            "type": "string",
+            "description": "Which object, database, or scope this exception applies to. Use '*' for environment-wide."
+          },
+          "reason": {
+            "type": "string",
+            "description": "Why full adherence is not currently achievable."
+          },
+          "date_acknowledged": {
+            "type": "string",
+            "format": "date",
+            "description": "ISO 8601 date (YYYY-MM-DD)."
+          },
+          "review_by": {
+            "type": "string",
+            "format": "date",
+            "description": "Optional. Date by which this deviation should be reviewed. Skill re-prompts the user at this date (default: 6 months from date_acknowledged)."
+          }
+        }
+      }
+    },
+    "sqlfluff_available": {
+      "type": "boolean",
+      "description": "Recorded during Phase 1 setup. True if sqlfluff was found on PATH."
+    },
+    "last_evaluated": {
+      "type": "string",
+      "format": "date",
+      "description": "Date of the most recent completed evaluation run (ISO 8601)."
+    }
+  }
+}
