@@ -147,6 +147,38 @@ Write `EVALUATION_REPORT.md` to the root of the evaluated environment.
 10. **Acknowledged deviations**
 11. **Open questions for the maintainer**
 
+### 5.2 — Also write FINDINGS.csv
+
+After writing `EVALUATION_REPORT.md`, write `FINDINGS.csv` to the same root directory.
+
+The CSV is the team handoff artifact — one row per discrete finding, designed to be filtered, assigned, and tracked in a spreadsheet or task tool.
+
+**Columns:**
+
+| Column | Content |
+|---|---|
+| `Server` | Server name from evaluation-config.json |
+| `Database` | Database name |
+| `Layer` | Layer from evaluation-config.json |
+| `Schema` | Schema name of the affected object |
+| `Object` | Object name |
+| `Object_Type` | `Table` / `View` / `Stored Procedure` / `Function` / `Database` / `Estate` |
+| `Rule` | Rule reference (e.g. `§5.1.1(a)`) |
+| `Severity` | `Critical` / `Major` / `Minor` / `Warning` |
+| `Finding` | One-sentence description of the specific violation |
+| `Action_Required` | Concrete remediation step for the team |
+| `File_Path` | Relative path from environment root (blank for estate-level findings) |
+| `Line_Number` | Line number of the violation (blank where not applicable) |
+| `Notes` | Any additional context, caveats, or cross-references |
+
+**Rules for populating the CSV:**
+
+- Every finding in `EVALUATION_REPORT.md` must have at least one corresponding row in the CSV.
+- For findings that affect many objects (e.g. §5.1.16 — no MS_Description), emit one row per *database* rather than one row per object, noting the estimated scope in `Notes`. The team can break these down further during remediation.
+- For architectural-level findings (AF-1 through AF-n), set `Object_Type` to `Database` or `Estate` and leave `Schema` / `Object` blank.
+- Refactoring signals are one row per signal (not per affected object), with all affected file paths listed in `Notes` (pipe-separated if long).
+- On repeat runs, carry forward unresolved rows and add a `Status` column with values `Open` / `Resolved` / `New`.
+
 ### Repeat-run behaviour
 
 If a prior `EVALUATION_REPORT.md` exists:
@@ -154,6 +186,11 @@ If a prior `EVALUATION_REPORT.md` exists:
 - Tag new findings **NEW**
 - Carry forward persistent findings unchanged
 - Update the trend line in the executive summary
+
+If a prior `FINDINGS.csv` exists:
+- Carry forward all rows, adding `Status` column (`Open` / `Resolved` / `New`)
+- Mark rows for findings no longer present as `Resolved` with the run date in `Notes`
+- Add new rows tagged `New`
 
 ---
 
