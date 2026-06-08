@@ -16,6 +16,20 @@
       "rules": ["§7.2 B1"],
       "structured": { "action": "note_in_report_when_reports_absent" },
       "free_text": "§7.2 B1 (calculations in reports that belong in Gold) is structurally undetectable when no report files are present in the environment. When reports/ is empty, the report must state that B1 could not be evaluated rather than implying compliance."
+    },
+    {
+      "id": "SF-003",
+      "date": "2026-06-06",
+      "type": "performance",
+      "structured": { "action": "replace_per_file_loops_with_single_pass_grep" },
+      "free_text": "Scan scripts use per-file bash loops with several grep/head invocations per file. On Windows the process-spawn overhead makes a full per-object pass over ~1400 objects take ~6-10 min (dominated by the largest database). Rewriting to single-pass 'grep -r' per rule across the tree, then aggregating, would cut the heavy phase from minutes to seconds. Affects every run's duration."
+    },
+    {
+      "id": "SF-004",
+      "date": "2026-06-06",
+      "type": "scoring_consistency",
+      "structured": { "action": "reconcile_objects_csv_with_exec_summary" },
+      "free_text": "OBJECTS.csv classifies Critical only from mechanically-provable rules (layer-violation, CTE-start), so its Critical count is a floor that understates the adjudicated reality (e.g. CRH: 14 mechanical vs ~22% projected once Type B/C2 attributed per object). The report exec summary must either (a) reconcile to OBJECTS.csv and flag Critical as a floor, or (b) attribute adjudicated B2/C2 findings back onto each object's worst-finding so OBJECTS.csv and the exec summary agree. Long-term fix: the semantic adjudication pass should write its per-object verdicts back into OBJECTS.csv."
     }
   ]
 }
