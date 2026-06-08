@@ -165,6 +165,11 @@ Apply every rule in [standards/dw-standards.md](standards/dw-standards.md) to th
 - **Refactoring signals are reported as patterns, not per-object findings.** A pattern appearing in 47 objects is reported once with 47 citations — but each of those 47 objects carries the signal's severity in its worst-finding record for scoring.
 - **Acknowledged deviations** (from `evaluation-config.json`) are respected — do not report them as violations. List them in the Acknowledged Deviations section of the report instead.
 - **Run SQLFluff** (if available) against the warehouse SQL files and incorporate findings.
+- **Counting is not adjudicating — the Type B / C2 rules require a semantic pass.** The refactoring rules that depend on *meaning* — §7.2 B1/B2/B4 (misplaced calculations, filters, flags), §7.2 A2 (repeated business calculation), §7.2 C2 (CASE driving business logic) — **cannot be evaluated by counting occurrences.** A raw count of `CASE` or `DATEDIFF` is a starting signal, not a finding. For each of these rules you must:
+  1. **Read** the candidate statements (e.g. the actual CASE expressions, the actual calculations).
+  2. **Judge** which encode genuine business logic / belong in a different layer (e.g. a hardcoded `Mins > 240` A&E breach threshold in Gold belongs in a measure definition; a length-of-stay `DATEDIFF` repeated across 40 Gold procs is a misplaced + repeated calculation), versus benign presentation logic (null handling, label mapping).
+  3. **Cite** the located instances with file:line.
+  - If, for any reason (volume, time, no reporting layer exposed for B1), a rule is only counted and not adjudicated, it **must be explicitly marked in the report as "counted, not adjudicated"** — never reported as clean. A quiet refactoring section that was only counted is a false negative, and false negatives on Type B/C2 are exactly the single-version-of-the-truth failures the standards exist to prevent.
 
 ### Evaluation order
 
@@ -279,6 +284,36 @@ The CSV is the team handoff artifact — one row per discrete finding, designed 
 - Refactoring signals are one row per signal (not per affected object), with all affected file paths listed in `Notes` (pipe-separated if long).
 - On repeat runs, carry forward unresolved rows and add a `Status` column with values `Open` / `Resolved` / `New`.
 
+### 5.3 — Also write OBJECTS.csv (object-level output, every run)
+
+After `FINDINGS.csv`, write `OBJECTS.csv` to the same root directory. Where `FINDINGS.csv`
+is one row per *finding*, `OBJECTS.csv` is **one row per object in the estate** with its
+worst-finding classification — the per-object inventory that drives the §12 scoring and lets
+a team see the status of every individual object.
+
+**One row for every table, view, stored procedure, and function discovered** (not just those
+with findings — Clean objects appear too).
+
+**Columns:**
+
+| Column | Content |
+|---|---|
+| `Server` | Server name |
+| `Database` | Database name |
+| `Layer` | Layer from evaluation-config.json |
+| `Schema` | Schema name |
+| `Object` | Object name |
+| `Object_Type` | `Table` / `View` / `Stored Procedure` / `Function` |
+| `Classification` | Worst-finding tier: `Critical` / `Major` / `Minor` / `Warning` / `Clean` (§12.2) |
+| `Worst_Rule` | The rule reference driving the classification (blank if Clean) |
+| `Finding_Count` | Number of distinct findings against this object |
+| `Rules_Hit` | Pipe-separated list of all rule references hit (blank if Clean) |
+| `File_Path` | Relative path from environment root |
+| `Status` | On repeat runs: `Open` / `Resolved` / `New` / `Improved` / `Regressed` |
+
+This file is the authoritative source for the §12.3 executive-summary percentages — they are
+computed by counting `Classification` across all rows.
+
 ### Repeat-run behaviour
 
 If a prior `EVALUATION_REPORT.md` exists:
@@ -291,6 +326,11 @@ If a prior `FINDINGS.csv` exists:
 - Carry forward all rows, adding `Status` column (`Open` / `Resolved` / `New`)
 - Mark rows for findings no longer present as `Resolved` with the run date in `Notes`
 - Add new rows tagged `New`
+
+If a prior `OBJECTS.csv` exists:
+- Compare each object's `Classification` to the prior run
+- `Status` = `Improved` (moved to a less severe tier), `Regressed` (more severe),
+  `New` (object added since last run), `Resolved` (now Clean), or `Open` (unchanged)
 
 ---
 
