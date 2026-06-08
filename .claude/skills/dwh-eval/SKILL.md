@@ -59,6 +59,21 @@ proceed on a lower tier is always respected.
 
 ---
 
+## Timing instrumentation (runs throughout)
+
+Capture wall-clock timing per phase so the report can answer "how long will a re-run take?".
+
+- At the very start of the run (pre-flight), record epoch seconds and keep it:
+  - bash: `date +%s`
+  - PowerShell: `[int](Get-Date -UFormat %s)`
+- At each phase boundary, record another timestamp and compute the delta from the previous one. Maintain a simple `phase -> seconds` log (a scratch file under the OS temp dir is fine).
+- Wall-clock per phase includes both tool execution and reasoning between calls — that is the real elapsed time the user experiences, which is what they want to know.
+- The heaviest component is almost always the **per-object mechanical scan over the largest database**; call this out so the user knows where re-run time goes and what to scope down for a faster partial run.
+
+Render the result in the **Run Timing** section of the report (Phase 5) and put a `Run duration` line in the report header.
+
+---
+
 ## Phase 0 — Check for existing configuration
 
 Look for `evaluation-config.json` at the root of the environment being evaluated.
@@ -208,10 +223,11 @@ Write `EVALUATION_REPORT.md` to the root of the evaluated environment.
 
 ### Model disclosure (required in every report)
 
-The report header metadata **must** include the model used for the run:
+The report header metadata **must** include the model used for the run and the total run duration:
 
 ```
 **Model used:** <model name and version, e.g. Opus 4.8 / Sonnet 4.6>
+**Run duration:** <total wall-clock, e.g. 7m 40s> (see Run Timing section)
 ```
 
 **If a suboptimal model was used** (the user chose to proceed on a lower tier at the
@@ -251,6 +267,22 @@ was used, omit the warning block entirely and simply record the model in the hea
 9. **Looks bad but is actually fine** — patterns considered and dismissed *(this section is mandatory; an empty section means the evaluation did not look hard enough)*
 10. **Acknowledged deviations**
 11. **Open questions for the maintainer**
+12. **Run timing** — per-phase wall-clock breakdown (see below)
+
+### Run timing section (required)
+
+Render the timing log captured during the run as a table, so the reader can judge re-run cost:
+
+| Phase / component | Wall-clock |
+|---|---|
+| Setup / config (0–1) | … |
+| Orientation — inventory + cross-reference scan (2) | … |
+| Evaluation — mechanical rule scans (3) | … |
+| Evaluation — semantic adjudication of Type B/C2 (3) | … |
+| Scoring + report/CSV/object-output writing (4–5) | … |
+| **Total** | … |
+
+Add a one-line note identifying the slowest component (typically the per-object scan over the largest database) and, if useful, an estimate for a scoped partial re-run (e.g. "single database: ~X").
 
 ### 5.2 — Also write FINDINGS.csv
 

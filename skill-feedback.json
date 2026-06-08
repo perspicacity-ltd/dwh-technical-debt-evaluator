@@ -1,0 +1,21 @@
+{
+  "description": "Skill-level feedback, accumulates across all environments where dwh-eval is used. Informs the skill's reasoning; does not override its logic (DESIGN §8.3).",
+  "feedback_items": [
+    {
+      "id": "SF-001",
+      "date": "2026-06-06",
+      "type": "missed_finding",
+      "rules": ["§7.2 B1", "§7.2 B2", "§7.2 B4", "§7.2 A2", "§7.2 C2", "§5.3.5"],
+      "structured": { "action": "require_semantic_adjudication" },
+      "free_text": "The meaning-dependent refactoring rules were under-reported because a run counted CASE/DATEDIFF occurrences in aggregate instead of reading and adjudicating them. Concrete trapped logic was missed in the narrative: 4-hour and 12-hour A&E breach thresholds (Mins > 240 / Mins > 720) hardcoded in Gold CASE statements, and length-of-stay / age-from-DOB calculations repeated across 40+ Gold files. Addressed by adding a Phase 3 semantic-pass requirement (read -> judge -> cite, or mark 'counted, not adjudicated'). Future runs must not present a count-only refactoring section as if it were clean."
+    },
+    {
+      "id": "SF-002",
+      "date": "2026-06-06",
+      "type": "scope_limitation",
+      "rules": ["§7.2 B1"],
+      "structured": { "action": "note_in_report_when_reports_absent" },
+      "free_text": "§7.2 B1 (calculations in reports that belong in Gold) is structurally undetectable when no report files are present in the environment. When reports/ is empty, the report must state that B1 could not be evaluated rather than implying compliance."
+    }
+  ]
+}
